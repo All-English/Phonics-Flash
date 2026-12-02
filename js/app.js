@@ -692,26 +692,6 @@
   }
 
   // ── Data Loading ───────────────────────────────────────────
-  function enrichExtraWordsAudio(curriculum, localData) {
-    if (!curriculum || !curriculum.levels || !localData || !localData.levels) return curriculum;
-    const localUnitMap = new Map();
-    for (const lvl of localData.levels) {
-      for (const u of (lvl.units || [])) {
-        if (u.id) localUnitMap.set(u.id, u);
-      }
-    }
-
-    for (const lvl of curriculum.levels) {
-      for (const u of (lvl.units || [])) {
-        const localUnit = localUnitMap.get(u.id);
-        if (localUnit && Array.isArray(localUnit.extraWords) && localUnit.extraWords.length > 0) {
-          u.extraWords = localUnit.extraWords;
-        }
-      }
-    }
-    return curriculum;
-  }
-
   async function loadData() {
     let localData = null;
     try {
@@ -726,7 +706,7 @@
       const activeCurriculum = EditorStore.getActiveCurriculum();
       // If a user has an active custom curriculum, use it
       if (activeCurriculum && activeCurriculum.isCustom && Array.isArray(activeCurriculum.levels) && activeCurriculum.levels.length > 0) {
-        return enrichExtraWordsAudio(activeCurriculum, localData);
+        return activeCurriculum;
       }
     }
 
@@ -764,7 +744,7 @@
           const activeCurId = typeof EditorStore !== 'undefined' ? EditorStore.getActiveCurriculumId() : null;
           const adapted = SharedClassSync.CurriculumAdapter.toPhonicsFlash(loaded, null, activeCurId);
           if (adapted && adapted.levels && adapted.levels.length > 0) {
-            return enrichExtraWordsAudio(adapted, localData);
+            return adapted;
           }
         }
       } catch (err) {

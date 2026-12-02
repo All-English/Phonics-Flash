@@ -42,6 +42,30 @@ const AudioPlayer = (() => {
     return String(word || '').trim().toLowerCase();
   }
 
+  /**
+   * Parse an explicit array or JSON-encoded array of audio paths.
+   * Returns a non-empty trimmed string array, or null otherwise.
+   */
+  function parseAudioPathArray(audioPath) {
+    if (Array.isArray(audioPath)) {
+      const items = audioPath.map(p => String(p || '').trim()).filter(Boolean);
+      return items.length > 0 ? items : null;
+    }
+    if (typeof audioPath === 'string') {
+      const trimmed = audioPath.trim();
+      if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (Array.isArray(parsed)) {
+            const items = parsed.map(p => String(p || '').trim()).filter(Boolean);
+            return items.length > 0 ? items : null;
+          }
+        } catch (e) {}
+      }
+    }
+    return null;
+  }
+
   function shuffle(array) {
     const arr = [...array];
     for (let i = arr.length - 1; i > 0; i--) {
@@ -159,18 +183,10 @@ const AudioPlayer = (() => {
   async function preload(audioPath, word) {
     if (!audioPath && !word) return;
 
-    if (Array.isArray(audioPath)) {
-      audioPath.forEach(p => preload(p, word));
+    const pathArray = parseAudioPathArray(audioPath);
+    if (pathArray) {
+      pathArray.forEach(p => preloadSingle(p));
       return;
-    }
-    if (typeof audioPath === 'string' && audioPath.startsWith('[') && audioPath.endsWith(']')) {
-      try {
-        const parsed = JSON.parse(audioPath);
-        if (Array.isArray(parsed)) {
-          parsed.forEach(p => preload(p, word));
-          return;
-        }
-      } catch (e) {}
     }
 
     const isCustomMedia = typeof MediaDB !== 'undefined' && MediaDB.isMediaId(audioPath);
@@ -213,24 +229,21 @@ const AudioPlayer = (() => {
 
       // 1. Try local/CDN MP3 file or MediaDB audio recording (supports multi-voice modes and random choice)
       let selectedPath = audioPath;
-      const isCustomMedia = typeof MediaDB !== 'undefined' && MediaDB.isMediaId(selectedPath);
-      const isSingleLetter = String(word || '').trim().length <= 1;
+      const pathArray = parseAudioPathArray(audioPath);
 
-      if (!isCustomMedia && !isSingleLetter && typeof window !== 'undefined' && window.SharedClassSync?.getWordAudioUrls) {
-        const mode = (localStorage.getItem('word_voice_mode') || 'mixed').toLowerCase();
-        const candidateUrls = window.SharedClassSync.getWordAudioUrls(word, { officialUrl: selectedPath, mode });
-        if (candidateUrls && candidateUrls.length > 0) {
-          selectedPath = getNextExhaustiveVoice(word, candidateUrls);
-        }
-      } else if (Array.isArray(audioPath)) {
-        selectedPath = audioPath.length > 0 ? getNextExhaustiveVoice(word || 'array_audio', audioPath) : null;
-      } else if (typeof audioPath === 'string' && audioPath.startsWith('[') && audioPath.endsWith(']')) {
-        try {
-          const parsed = JSON.parse(audioPath);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            selectedPath = getNextExhaustiveVoice(word || 'parsed_audio', parsed);
+      if (pathArray) {
+        selectedPath = getNextExhaustiveVoice(word || 'array_audio', pathArray);
+      } else {
+        const isCustomMedia = typeof MediaDB !== 'undefined' && MediaDB.isMediaId(selectedPath);
+        const isSingleLetter = String(word || '').trim().length <= 1;
+
+        if (!isCustomMedia && !isSingleLetter && typeof window !== 'undefined' && window.SharedClassSync?.getWordAudioUrls) {
+          const mode = (localStorage.getItem('word_voice_mode') || 'mixed').toLowerCase();
+          const candidateUrls = window.SharedClassSync.getWordAudioUrls(word, { officialUrl: selectedPath, mode });
+          if (candidateUrls && candidateUrls.length > 0) {
+            selectedPath = getNextExhaustiveVoice(word, candidateUrls);
           }
-        } catch (e) {}
+        }
       }
 
       let effectiveAudio = selectedPath;
