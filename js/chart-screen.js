@@ -12,6 +12,7 @@
   let currentChartLevel = null;
   let currentChartUnits = [];
   let chartIsRandom = false;
+  let chartDisplayMode = 'words';
   let chartTypeAheadBuffer = '';
   let chartTypeAheadTimer = null;
   const TYPEAHEAD_TIMEOUT_MS = 1000;
@@ -81,6 +82,53 @@
     return 'both';
   }
 
+  function normalizeChartDisplayMode(mode) {
+    return mode === 'sounds' ? 'sounds' : 'words';
+  }
+
+  function getUnitTargetSounds(unit) {
+    if (!unit) return [];
+    if (window.PhonicsEngine && typeof window.PhonicsEngine.extractUnitTargetSounds === 'function') {
+      return window.PhonicsEngine.extractUnitTargetSounds(unit);
+    }
+    const raw = unit.targetSound || unit.sound || '';
+    return String(raw).split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+  }
+
+  function syncChartModeButtons(mode) {
+    const normalized = normalizeChartDisplayMode(mode);
+    const btns = document.querySelectorAll('#chart-screen .chart-mode-btn');
+    btns.forEach(btn => {
+      const isActive = btn.dataset.chartMode === normalized;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
+  }
+
+  function updateChartHeaderTitle(targetUnits, uniqueLevelIds) {
+    const titleEl = document.querySelector('#chart-screen .chart-title');
+    if (!titleEl) return;
+    const isSingleLevel = uniqueLevelIds.length === 1;
+    const isOnlyLevel1 = isSingleLevel && uniqueLevelIds[0] === 'L1';
+    const hasLevel1 = uniqueLevelIds.includes('L1');
+
+    if (isOnlyLevel1) {
+      titleEl.textContent = 'Level 1 Letter Chart';
+    } else if (chartDisplayMode === 'sounds') {
+      if (isSingleLevel) {
+        const lvlName = targetUnits[0]?.levelName || `Level ${uniqueLevelIds[0]}`;
+        titleEl.textContent = `${lvlName} Sound Chart`;
+      } else {
+        titleEl.textContent = hasLevel1 ? 'Sound & Letter Chart' : 'Sound Chart';
+      }
+    } else if (isSingleLevel) {
+      const lvlName = targetUnits[0]?.levelName || `Level ${uniqueLevelIds[0]}`;
+      titleEl.textContent = `${lvlName} Word Chart`;
+    } else {
+      titleEl.textContent = hasLevel1 ? 'Word & Letter Chart' : 'Word Chart';
+    }
+  }
+
   function updateChartURL(targetUnits, uniqueLevelIds) {
     const params = new URLSearchParams();
     params.set('q', 'chart');
@@ -100,6 +148,9 @@
     if (uniqueLevelIds && uniqueLevelIds.includes('L1') && options.letterCase && options.letterCase !== 'both') {
       params.set('case', options.letterCase);
     }
+    if (chartDisplayMode === 'sounds') {
+      params.set('view', 'sounds');
+    }
     const newURL = `${window.location.pathname}?${params.toString()}`;
     try {
       if (window.history.state?.screen !== 'chart') {
@@ -112,7 +163,7 @@
     }
   }
 
-  function openChart(levelId = null, customUnitIds = null) {
+  function openChart(levelId = null, customUnitIds = null, chartOpts = {}) {
     clearTypeAhead();
     const phonicsData = context.getPhonicsData();
     const options = context.getOptions();
@@ -166,6 +217,10 @@
 
     currentChartLevel = isSingleLevel ? (phonicsData?.levels?.find(l => l.id === uniqueLevelIds[0]) || null) : null;
 
+    const hasTargetSounds = targetUnits.some(u => u.levelId !== 'L1' && getUnitTargetSounds(u).length > 0);
+    const canUseSoundsMode = !isOnlyLevel1 && !options.sightWordsOnly && hasTargetSounds;
+    chartDisplayMode = (canUseSoundsMode && normalizeChartDisplayMode(chartOpts?.view) === 'sounds') ? 'sounds' : 'words';
+
     // Update URL with q=chart and level
     updateChartURL(targetUnits, uniqueLevelIds);
 
@@ -211,17 +266,14 @@
     }
 
     // Update header title
-    const titleEl = document.querySelector('#chart-screen .chart-title');
-    if (titleEl) {
-      if (isOnlyLevel1) {
-        titleEl.textContent = 'Level 1 Letter Chart';
-      } else if (isSingleLevel) {
-        const lvlName = targetUnits[0]?.levelName || `Level ${uniqueLevelIds[0]}`;
-        titleEl.textContent = `${lvlName} Word Chart`;
-      } else {
-        titleEl.textContent = hasLevel1 ? 'Word & Letter Chart' : 'Word Chart';
-      }
+    updateChartHeaderTitle(targetUnits, uniqueLevelIds);
+
+    // Show/hide Words | Sounds toggle
+    const modeBar = document.getElementById('chart-mode-bar');
+    if (modeBar) {
+      modeBar.classList.toggle('hidden', !canUseSoundsMode);
     }
+    syncChartModeButtons(chartDisplayMode);
 
     // Show/hide case controls (only relevant if Level 1 is among the selected units)
     const caseBar = document.querySelector('#chart-screen .chart-case-bar');
@@ -262,6 +314,24 @@
 
     // Render the grid
     renderChartGrid(targetUnits);
+
+    // Wire up Words | Sounds toggle buttons inside chart screen
+    const chartModeBtns = document.querySelectorAll('#chart-screen .chart-mode-btn');
+    chartModeBtns.forEach(btn => {
+      btn.onclick = () => {
+        if (!canUseSoundsMode) return;
+        const nextMode = normalizeChartDisplayMode(btn.dataset.chartMode);
+        if (nextMode === chartDisplayMode) return;
+        clearTypeAhead();
+        chartDisplayMode = nextMode;
+        chartIsRandom = false;
+        currentChartIndex = -1;
+        syncChartModeButtons(chartDisplayMode);
+        updateChartHeaderTitle(targetUnits, uniqueLevelIds);
+        updateChartURL(targetUnits, uniqueLevelIds);
+        renderChartGrid(currentChartUnits);
+      };
+    });
 
     // Wire up case buttons inside chart screen (Level 1 only)
     const chartCaseBtns = document.querySelectorAll('#chart-screen .case-btn');
@@ -502,10 +572,13 @@
     const options = context.getOptions();
     const uniqueLevels = [...new Set(targetUnits.map(u => u.levelId || 'L1'))];
     const isOnlyLevel1 = uniqueLevels.length === 1 && uniqueLevels[0] === 'L1';
-    grid.classList.toggle('words-mode', !isOnlyLevel1);
+    const isSoundsMode = chartDisplayMode === 'sounds' && !isOnlyLevel1 && !options.sightWordsOnly;
+    grid.classList.toggle('words-mode', !isOnlyLevel1 && !isSoundsMode);
+    grid.classList.toggle('sounds-mode', isSoundsMode);
 
     let displayItems = [];
     const seenWords = new Set();
+    const seenSounds = new Set();
     const letterMap = new Map();
 
     if (options.sightWordsOnly) {
@@ -541,6 +614,24 @@
                 word: w.word,
                 audio: singleAudio,
                 levelId: 'L1'
+              });
+            }
+          });
+        } else if (isSoundsMode) {
+          const sounds = getUnitTargetSounds(unit);
+          sounds.forEach(sound => {
+            const cleanSound = sound.trim();
+            if (cleanSound && !seenSounds.has(cleanSound.toLowerCase())) {
+              seenSounds.add(cleanSound.toLowerCase());
+              displayItems.push({
+                displayText: cleanSound,
+                baseLetter: cleanSound.charAt(0).toUpperCase(),
+                word: cleanSound,
+                audio: '',
+                levelId: uLevelId,
+                targetSound: cleanSound,
+                isSightWord: false,
+                isSilent: true
               });
             }
           });
@@ -633,7 +724,7 @@
     // Preload audio files
     if (typeof AudioPlayer !== 'undefined' && AudioPlayer.preload) {
       displayItems.forEach(item => {
-        if (item.audio || item.word) AudioPlayer.preload(item.audio, item.word);
+        if (!item.isSilent && (item.audio || item.word)) AudioPlayer.preload(item.audio, item.word);
       });
     }
 
@@ -643,6 +734,8 @@
       let label = 'Items';
       if (isOnlyLevel1) {
         label = displayItems.length === 1 ? 'Letter' : 'Letters';
+      } else if (isSoundsMode && !letterMap.size) {
+        label = displayItems.length === 1 ? 'Sound' : 'Sounds';
       } else if (!letterMap.size) {
         label = displayItems.length === 1 ? 'Word' : 'Words';
       } else {
@@ -663,7 +756,7 @@
     }
 
     // Calculate balanced row distribution
-    const rowCounts = calculateRowDistribution(displayItems.length, !isOnlyLevel1);
+    const rowCounts = calculateRowDistribution(displayItems.length, !isOnlyLevel1 && !isSoundsMode);
     grid.dataset.rows = rowCounts.length;
 
     let itemIndex = 0;
@@ -694,13 +787,18 @@
         tile.dataset.baseLetter = item.baseLetter;
         tile.dataset.audio = Array.isArray(item.audio) ? JSON.stringify(item.audio) : (item.audio || '');
         tile.dataset.text = item.displayText;
+        tile.dataset.silent = item.isSilent ? 'true' : '';
         tile.dataset.tileIndex = currentIdx;
 
+        const textSpan = document.createElement('span');
+        textSpan.className = 'letter-tile-text';
         const highlightFn = (window.PhonicsEngine && window.PhonicsEngine.highlightTargetSound) || null;
-        const formattedText = (options.highlightSounds && item.levelId !== 'L1' && !item.isSightWord && item.targetSound && highlightFn)
-          ? highlightFn(item.displayText, item.targetSound, item.levelId)
-          : item.displayText;
-        tile.innerHTML = `<span class="letter-tile-text">${formattedText}</span>`;
+        if (!isSoundsMode && options.highlightSounds && item.levelId !== 'L1' && !item.isSightWord && item.targetSound && highlightFn) {
+          textSpan.innerHTML = highlightFn(item.displayText, item.targetSound, item.levelId);
+        } else {
+          textSpan.textContent = item.displayText;
+        }
+        tile.appendChild(textSpan);
 
         tile.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -756,6 +854,13 @@
       tile.classList.remove('playing');
     }, 500);
 
+    if (tile.dataset.silent === 'true') {
+      if (typeof AudioPlayer !== 'undefined' && AudioPlayer.stop) {
+        AudioPlayer.stop();
+      }
+      return;
+    }
+
     const audioPath = tile.dataset.audio;
     const text = tile.dataset.text;
     if (typeof AudioPlayer !== 'undefined' && AudioPlayer.playWord) {
@@ -789,6 +894,9 @@
     currentChartLevel = null;
     currentChartUnits = [];
     chartIsRandom = false;
+    chartDisplayMode = 'words';
+    syncChartModeButtons('words');
+    document.getElementById('chart-mode-bar')?.classList.add('hidden');
     const chartScreen = document.getElementById('chart-screen');
     if (chartScreen) {
       chartScreen.classList.remove('chart-bg-L1', 'chart-bg-L2', 'chart-bg-L3', 'chart-bg-L4', 'chart-bg-L5', 'chart-bg-multi');

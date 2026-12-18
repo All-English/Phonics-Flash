@@ -16,6 +16,34 @@
     return _phonicsData || (typeof window.phonicsData !== 'undefined' ? window.phonicsData : null);
   }
 
+  // ── Target Sound List Extractor ────────────────────────────
+  function extractUnitTargetSounds(unit) {
+    if (!unit) return [];
+    const levelId = String(unit.levelId || unit.id || '');
+    const rawField = unit.targetSound || unit.sound || unit.targetLetters || '';
+
+    let rawTokens = [];
+    if (Array.isArray(rawField)) {
+      rawTokens = rawField.map(s => String(s || '').trim().toLowerCase()).filter(Boolean);
+    } else {
+      rawTokens = String(rawField).split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+    }
+    if (rawTokens.length === 0) return [];
+
+    // Level 3 Magic E / Split Digraph: e.g. "a, e" -> ["a_e"]
+    const isL3 = /(?:^|_)L3(?:$|_|U\d+)/i.test(levelId);
+    if (isL3 && rawTokens.length === 2 && rawTokens[1] === 'e' && rawTokens[0].length === 1) {
+      return [`${rawTokens[0]}_e`];
+    }
+
+    return rawTokens.map(token => {
+      if (/^[aeiou]-e$/.test(token)) {
+        return `${token[0]}_e`;
+      }
+      return token;
+    });
+  }
+
   // ── Phonics Target Sound Highlight Helper ──────────────────
   function highlightTargetSound(word, targetSoundStr, levelId) {
     if (!word || !targetSoundStr) return word;
@@ -537,6 +565,7 @@
   window.PhonicsEngine = {
     setPhonicsData,
     getPhonicsData,
+    extractUnitTargetSounds,
     highlightTargetSound,
     getBlankedWord,
     getTargetSoundInfo,

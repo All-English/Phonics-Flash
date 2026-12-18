@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/black.css">
 
   <!-- App CSS -->
-  <link rel="stylesheet" href="css/style.css?v=3.16">
+  <link rel="stylesheet" href="css/style.css?v=3.17">
 </head>
 <body>
 
@@ -186,6 +186,12 @@
       </div>
 
       <div class="chart-header-right">
+        <div id="chart-mode-bar" class="chart-mode-bar hidden" role="group" aria-label="Chart display mode">
+          <div class="chart-mode-btn-group">
+            <button type="button" class="chart-mode-btn active" data-chart-mode="words" aria-pressed="true" title="Show full words">Words</button>
+            <button type="button" class="chart-mode-btn" data-chart-mode="sounds" aria-pressed="false" title="Show target sounds only">Sounds</button>
+          </div>
+        </div>
         <div class="chart-case-bar">
           <div class="case-btn-group">
             <button class="case-btn" data-case="both" title="Both side-by-side (Aa)">Aa</button>
@@ -535,16 +541,16 @@
   <script src="js/audio.js?v=3.19"></script>
 
   <!-- Phonics Rules & Target Sound Engine -->
-  <script src="js/phonics-engine.js?v=2.11"></script>
+  <script src="js/phonics-engine.js?v=2.12"></script>
 
   <!-- Word Chart & Letter Chart Screen -->
-  <script src="js/chart-screen.js?v=3.01"></script>
+  <script src="js/chart-screen.js?v=3.02"></script>
 
   <!-- Settings & Classes Modal -->
   <script src="js/settings-modal.js"></script>
 
   <!-- Main application orchestrator -->
-  <script src="js/app.js?v=3.20"></script>
+  <script src="js/app.js?v=3.21"></script>
 
 </body>
 </html>

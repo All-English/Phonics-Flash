@@ -370,6 +370,7 @@ body {
   font-weight: 700;
   color: light-dark(#334155, rgba(255, 255, 255, 0.8));
   transition: all var(--transition-fast);
+  white-space: nowrap;
 }
 
 .case-btn:hover {
@@ -886,6 +887,12 @@ body {
   z-index: 300;
 }
 
+@media (max-width: 1120px) {
+  .chart-header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+}
+
 @media (max-width: 768px) {
   .slide-meta-top {
     flex-direction: column;
@@ -1175,6 +1182,12 @@ body {
 /* ============================================================
    RESPONSIVE
    ============================================================ */
+@media (max-width: 1120px) {
+  .chart-header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+}
+
 @media (max-width: 768px) {
   .menu-header h1 {
     font-size: 2.2rem;
@@ -2903,7 +2916,7 @@ body {
 
 .chart-header {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
   padding: 0.85rem 1.5rem;
   background: light-dark(rgba(255, 255, 255, 0.5), rgba(0, 0, 0, 0.25));
@@ -2935,6 +2948,8 @@ body {
   justify-self: end;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 0.6rem;
 }
 
@@ -2984,6 +2999,58 @@ body {
   padding: 0.2rem 0.65rem;
   border-radius: var(--radius-sm);
   white-space: nowrap;
+}
+
+.chart-mode-bar {
+  display: flex;
+  align-items: center;
+}
+
+.chart-mode-btn-group {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  background: light-dark(rgba(255, 255, 255, 0.6), rgba(0, 0, 0, 0.3));
+  border: 1px solid light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1));
+  padding: 0.2rem;
+  border-radius: var(--radius-md);
+  backdrop-filter: blur(8px);
+}
+
+.chart-mode-btn {
+  padding: 0.35rem 0.75rem;
+  min-block-size: 32px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: light-dark(#334155, rgba(255, 255, 255, 0.8));
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.chart-mode-btn:hover {
+  color: light-dark(#0f172a, #ffffff);
+  background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.08));
+}
+
+.chart-mode-btn.active {
+  background: light-dark(rgba(41, 168, 224, 0.16), rgba(41, 168, 224, 0.25));
+  border-color: light-dark(#0288d1, #29A8E0);
+  color: light-dark(#01579b, #ffffff);
+  box-shadow: light-dark(0 2px 8px rgba(41, 168, 224, 0.18), 0 0 10px rgba(41, 168, 224, 0.3));
+}
+
+.chart-mode-btn:active {
+  transform: scale(0.95);
+}
+
+.chart-mode-btn:focus-visible {
+  outline: 2px solid light-dark(#01579b, #40c4ff);
+  outline-offset: 2px;
 }
 
 .chart-case-bar {
@@ -3213,6 +3280,43 @@ body {
   font-size: min(1.6vw, 2.7vh);
 }
 
+/* Tiered font sizing based on row count — Target Sounds Mode */
+.chart-grid.sounds-mode .letter-tile {
+  padding: 0.45rem 0.65rem;
+}
+
+.chart-grid.sounds-mode[data-rows="1"] .letter-tile-text {
+  font-size: min(8.5vw, 22vh);
+}
+
+.chart-grid.sounds-mode[data-rows="2"] .letter-tile-text {
+  font-size: min(8.5vw, 18vh);
+}
+
+.chart-grid.sounds-mode[data-rows="3"] .letter-tile-text {
+  font-size: min(7vw, 15vh);
+}
+
+.chart-grid.sounds-mode[data-rows="4"] .letter-tile-text {
+  font-size: min(6vw, 12vh);
+}
+
+.chart-grid.sounds-mode[data-rows="5"] .letter-tile-text {
+  font-size: min(5vw, 9.5vh);
+}
+
+.chart-grid.sounds-mode[data-rows="6"] .letter-tile-text {
+  font-size: min(4.3vw, 8vh);
+}
+
+.chart-grid.sounds-mode[data-rows="7"] .letter-tile-text {
+  font-size: min(3.8vw, 7vh);
+}
+
+.chart-grid.sounds-mode[data-rows="8"] .letter-tile-text {
+  font-size: min(3.2vw, 6vh);
+}
+
 .letter-tile.playing {
   animation: textPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
@@ -3226,6 +3330,12 @@ body {
   0% { transform: scale(1); }
   50% { transform: scale(1.25); }
   100% { transform: scale(1); }
+}
+
+@media (max-width: 1120px) {
+  .chart-header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
 }
 
 @media (max-width: 768px) {
@@ -3242,6 +3352,8 @@ body {
   }
   .chart-header-right {
     order: 2;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
   .chart-header-center {
     order: 3;
@@ -3291,9 +3403,15 @@ body {
   }
 
   /* Letter Mode (Level 1): 4 columns on phones */
-  .chart-grid:not(.words-mode) {
+  .chart-grid:not(.words-mode):not(.sounds-mode) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.65rem 0.45rem;
+  }
+
+  /* Sounds Mode: 3 columns on phones */
+  .chart-grid.sounds-mode {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.7rem 0.55rem;
   }
 
   .letter-tile {
@@ -3329,12 +3447,21 @@ body {
     text-align: center;
   }
 
-  .chart-grid:not(.words-mode) .letter-tile {
+  .chart-grid:not(.words-mode):not(.sounds-mode) .letter-tile {
     min-height: 62px;
   }
 
-  .chart-grid:not(.words-mode) .letter-tile-text {
+  .chart-grid:not(.words-mode):not(.sounds-mode) .letter-tile-text {
     font-size: clamp(1.75rem, 7.5vw, 2.4rem) !important;
+    font-weight: 800;
+  }
+
+  .chart-grid.sounds-mode .letter-tile {
+    min-height: 62px;
+  }
+
+  .chart-grid.sounds-mode .letter-tile-text {
+    font-size: clamp(1.6rem, 7vw, 2.2rem) !important;
     font-weight: 800;
   }
 }
@@ -3344,9 +3471,13 @@ body {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.85rem 0.75rem;
   }
-  .chart-grid:not(.words-mode) {
+  .chart-grid:not(.words-mode):not(.sounds-mode) {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 0.75rem 0.55rem;
+  }
+  .chart-grid.sounds-mode {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.75rem 0.6rem;
   }
 }
 
@@ -3361,9 +3492,13 @@ body {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.5rem;
   }
-  .chart-grid:not(.words-mode) {
+  .chart-grid:not(.words-mode):not(.sounds-mode) {
     grid-template-columns: repeat(8, minmax(0, 1fr));
     gap: 0.4rem;
+  }
+  .chart-grid.sounds-mode {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.45rem;
   }
   .letter-tile {
     min-height: 44px;
@@ -3372,8 +3507,11 @@ body {
   .chart-grid.words-mode .letter-tile-text {
     font-size: clamp(1rem, 3.2vw, 1.35rem) !important;
   }
-  .chart-grid:not(.words-mode) .letter-tile-text {
+  .chart-grid:not(.words-mode):not(.sounds-mode) .letter-tile-text {
     font-size: clamp(1.3rem, 5vw, 1.8rem) !important;
+  }
+  .chart-grid.sounds-mode .letter-tile-text {
+    font-size: clamp(1.2rem, 4.5vw, 1.65rem) !important;
   }
 }
 

@@ -396,7 +396,7 @@
       if (urlConfig.isChart) {
         options.letterCase = urlConfig.letterCase;
         if (urlConfig.highlightSounds) options.highlightSounds = true;
-        openChart(urlConfig.chartLevel || 'L1', urlConfig.unitIds.length > 0 ? urlConfig.unitIds : null);
+        openChart(urlConfig.chartLevel || 'L1', urlConfig.unitIds.length > 0 ? urlConfig.unitIds : null, { view: urlConfig.chartView });
         return;
       }
       launchSlideshowFromConfig(urlConfig);
@@ -806,6 +806,7 @@
     return {
       isChart: isChart,
       chartLevel: chartLevel,
+      chartView: params.get('view') === 'sounds' ? 'sounds' : 'words',
       unitIds: unitIds,
       extras: params.get('extras') === '1',
       sightWords: params.get('sight') === '1' || params.get('sightwords') === '1' || params.get('sight') === 'only' || params.get('sightwords') === 'only' || params.get('sightonly') === '1',
@@ -1283,7 +1284,7 @@
           if (urlConfig && window.ChartScreen) {
             options.letterCase = urlConfig.letterCase;
             if (urlConfig.highlightSounds) options.highlightSounds = true;
-            window.ChartScreen.open(urlConfig.chartLevel || 'L1', urlConfig.unitIds.length > 0 ? urlConfig.unitIds : null);
+            window.ChartScreen.open(urlConfig.chartLevel || 'L1', urlConfig.unitIds.length > 0 ? urlConfig.unitIds : null, { view: urlConfig.chartView });
           }
         }
       }
@@ -3160,9 +3161,9 @@
   }
 
   // ── Chart Mode Delegates ────────────────────────────────────
-  function openChart(levelId = null, customUnitIds = null) {
+  function openChart(levelId = null, customUnitIds = null, chartOpts = {}) {
     if (window.ChartScreen) {
-      ChartScreen.open(levelId, customUnitIds);
+      ChartScreen.open(levelId, customUnitIds, chartOpts);
     }
   }
 
